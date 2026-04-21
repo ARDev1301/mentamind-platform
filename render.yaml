@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: mentamind-api
+    env: node
+    rootDir: mentamind-platform
+    buildCommand: npm ci && npm run db:generate && npm run build:api
+    startCommand: npm run db:deploy && npm run start:api
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: REQUIRE_DATABASE
+        value: "true"
+      - key: SENTRY_DSN
+        sync: false

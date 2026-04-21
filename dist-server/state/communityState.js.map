@@ -1,0 +1,1 @@
+{"version":3,"file":"communityState.js","sourceRoot":"","sources":["../../server/state/communityState.ts"],"names":[],"mappings":"AA2BA,MAAM,CAAC,MAAM,WAAW,GAAiB,EAAE,CAAC;AAC5C,MAAM,CAAC,MAAM,aAAa,GAAkB,EAAE,CAAC;AAC/C,MAAM,CAAC,MAAM,WAAW,GAAG,IAAI,GAAG,EAAuB,CAAC;AAC1D,MAAM,CAAC,MAAM,WAAW,GAAiB,EAAE,CAAC;AAC5C,MAAM,CAAC,MAAM,iBAAiB,GAAG,IAAI,GAAG,EAAkB,CAAC"}

@@ -1,0 +1,247 @@
+// Mirrors legacy forum: old/Menta-Anon-Forum/prisma/schema.prisma (reference only; not modified in /old)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+  INSTITUTIONAL
+  PARENT
+}
+
+model AppUser {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([role])
+  @@index([createdAt])
+}
+
+model Post {
+  id         String   @id @default(cuid())
+  content    String
+  authorId   String
+  likes      Int      @default(0)
+  replyCount Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  likedBy PostLike[]
+  flags   ContentFlag[]
+  replies PostReply[]
+
+  @@index([authorId])
+  @@index([createdAt])
+}
+
+model PostLike {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([userId])
+}
+
+model RateLimit {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  count     Int      @default(1)
+  resetTime DateTime
+
+  @@index([key])
+  @@index([resetTime])
+}
+
+model EmotionAnalysis {
+  id                  String   @id @default(cuid())
+  sessionId           String
+  primaryEmotions     String[]
+  secondaryEmotions   String[]
+  themes              String[]
+  possibleCoreIssue   String
+  intensity           String
+  messageCount        Int
+  createdAt           DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([createdAt])
+  @@index([intensity])
+}
+
+model PsychologistSummary {
+  id              String   @id @default(cuid())
+  sessionId       String
+  summary         String
+  recommendations String[]
+  riskLevel       String
+  analysisCount   Int
+  generatedAt     DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([generatedAt])
+  @@index([riskLevel])
+}
+
+model ContentFlag {
+  id         String   @id @default(cuid())
+  postId     String
+  reporterId String
+  reason     String
+  status     String   @default("open")
+  createdAt  DateTime @default(now())
+  resolvedAt DateTime?
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([reporterId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model CrisisAlert {
+  id         String   @id @default(cuid())
+  userId     String
+  source     String
+  excerpt    String
+  status     String   @default("open")
+  createdAt  DateTime @default(now())
+  resolvedAt DateTime?
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model PostReply {
+  id        String   @id @default(cuid())
+  postId    String
+  authorId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([authorId])
+  @@index([createdAt])
+}
+
+model InstitutionalLead {
+  id           String   @id @default(cuid())
+  organization String
+  email        String
+  message      String
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([organization])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorUserId String
+  action     String
+  targetType String
+  targetId   String
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorUserId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model Therapist {
+  id          String   @id @default(cuid())
+  name        String
+  specialization String
+  bio         String
+  hourlyRate  Int
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  slots       TherapistSlot[]
+  appointments Appointment[]
+
+  @@index([active])
+  @@index([specialization])
+}
+
+model TherapistSlot {
+  id          String   @id @default(cuid())
+  therapistId String
+  startAt     DateTime
+  endAt       DateTime
+  booked      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  therapist Therapist @relation(fields: [therapistId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@index([therapistId])
+  @@index([startAt])
+  @@index([booked])
+}
+
+model Appointment {
+  id          String   @id @default(cuid())
+  userId      String
+  therapistId String
+  slotId      String
+  status      String   @default("pending")
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  therapist Therapist @relation(fields: [therapistId], references: [id], onDelete: Cascade)
+  slot      TherapistSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  payments  PaymentIntent[]
+
+  @@index([userId])
+  @@index([therapistId])
+  @@index([slotId])
+  @@index([status])
+}
+
+model PaymentIntent {
+  id            String   @id @default(cuid())
+  appointmentId String
+  amount        Int
+  currency      String   @default("INR")
+  status        String   @default("requires_payment")
+  providerRef   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([appointmentId])
+  @@index([status])
+}
+
+model ParentChildLink {
+  id            String   @id @default(cuid())
+  parentUserId  String
+  childUserId   String
+  createdAt     DateTime @default(now())
+
+  @@unique([parentUserId, childUserId])
+  @@index([parentUserId])
+  @@index([childUserId])
+}
